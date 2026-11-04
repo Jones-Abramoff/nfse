@@ -145,6 +145,7 @@
     </Compile>
     <Compile Include="EnumExtensions.vb" />
     <Compile Include="NfseNacionalEmissor.vb" />
+    <Compile Include="NfseMunicipio.vb" />
     <Compile Include="Form1.vb">
       <SubType>Form</SubType>
     </Compile>
