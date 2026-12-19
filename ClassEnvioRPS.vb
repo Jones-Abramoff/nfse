@@ -41,7 +41,6 @@ Public Class ClassEnvioRPS
         Dim XMLAssinado As String
         Dim sArquivo As String
         Dim iIndice As Integer
-        Dim iAchou As Integer
         Dim XMLStream As MemoryStream = New MemoryStream(10000)
         Dim XMLStream1 As MemoryStream = New MemoryStream(10000)
         Dim XMLStreamCabec As MemoryStream = New MemoryStream(10000)
@@ -65,7 +64,6 @@ Public Class ClassEnvioRPS
         Dim resFatConfig As IEnumerable(Of FATConfig)
         Dim resRPSWEBLote As IEnumerable(Of RPSWEBLote)
         Dim resISSQN As IEnumerable(Of ISSQN)
-        Dim resProduto As IEnumerable(Of Produto)
         Dim resAdmConfig As IEnumerable(Of AdmConfig)
         Dim resMensagensRegra As IEnumerable(Of MensagensRegra)
         Dim resdicControle As IEnumerable(Of Controle)
@@ -90,7 +88,6 @@ Public Class ClassEnvioRPS
         Dim objFiliaisClientes As FiliaisCliente
         Dim lEndereco As Long
         Dim lEndDest As Long
-        Dim objProduto As Produto
         Dim sIM As String
         Dim XMLString As String
         Dim XMLString1 As String
@@ -784,10 +781,9 @@ Public Class ClassEnvioRPS
                     dValorCOFINS = 0
 
                     'importante quando tiver mais de uma rps sendo enviada    
-                    iAchou = 0
 
                     Dim sDiscriminacao As String = ""
-                    Dim sCodigoServicoNacional As String = Nothing
+                    Dim servicoNota As TCCServ = Nothing
 
                     For Each objItemNF In resItemNF
 
@@ -813,23 +809,17 @@ Public Class ClassEnvioRPS
                             Exit For
                         Next
 
-                        'se ainda nao encontrou nenhum produto q tenha natureza servico
-                        If iAchou = 0 Then
-
-                            resProduto = db1.ExecuteQuery(Of Produto) _
-                            ("SELECT * FROM Produtos WHERE  Codigo = {0}", objItemNF.Produto)
-
-                            For Each objProduto In resProduto
-                                If objProduto.Natureza = 8 Then
-                                    iAchou = 1
-                                    Exit For
+                        sMsg1 = "vai consultar os códigos de serviço do produto " & objItemNF.Produto
+                        Dim servicoItem = NfseMunicipio.LerServico(db1, objItemNF.Produto, objCidadeFilial.Codigo)
+                        If servicoItem IsNot Nothing Then
+                            If servicoNota IsNot Nothing Then
+                                If servicoNota.cTribNac <> servicoItem.cTribNac OrElse
+                                   servicoNota.cTribMun <> servicoItem.cTribMun OrElse
+                                   servicoNota.cNBS <> servicoItem.cNBS Then
+                                    Throw New InvalidOperationException("O produto " & objItemNF.Produto & " possui códigos de serviço diferentes. Separe os serviços em notas distintas.")
                                 End If
-                            Next
-
-                            If iAchou = 1 Then
-                                iAchou = 2
-                                sCodigoServicoNacional = objTribDocItem.ISSCodServ
-
+                            Else
+                                servicoNota = servicoItem
                                 sErro = "25"
                                 sMsg1 = "vai ler ISSQN"
 
@@ -861,7 +851,7 @@ Public Class ClassEnvioRPS
 
                     Next
 
-                    If iAchou = 0 Then Throw New System.Exception("Não há nenhum produto nesta nota que tenha natureza serviço.")
+                    If servicoNota Is Nothing Then Throw New System.Exception("Não há nenhum produto nesta nota que tenha natureza serviço.")
 
 
                     Dim cServ As TCServ = New TCServ
@@ -870,13 +860,7 @@ Public Class ClassEnvioRPS
                     cServ.locPrest.ItemElementName = ItemChoiceType3.cLocPrestacao
                     cServ.locPrest.Item = objCidadeFilial.CodIBGE
 
-                    cServ.cServ = New TCCServ
-
-                    If objCidadeFilial.CodIBGE = NfseMunicipio.SaoPaulo Then
-                        cServ.cServ = NfseMunicipio.CriarServico(objCidadeFilial.CodIBGE, sCodigoServicoNacional)
-                    Else
-                        cServ.cServ = NfseMunicipio.CriarServico(objCidadeFilial.CodIBGE, objTribDocItem.ISSCodServ)
-                    End If
+                    cServ.cServ = servicoNota
 
                     sErro = "27"
                     sMsg1 = "vai transferir os valores"

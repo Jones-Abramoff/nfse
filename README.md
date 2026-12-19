@@ -13,36 +13,15 @@ O regime normal de São Paulo ainda não está implementado neste fluxo.
 Antes de usar:
 
 1. Confira cidade, CNPJ, certificado e ambiente da filial no SGE.
-2. Mantenha o código municipal de São Paulo em `TributacaoDocItem.ISSCodServ`.
-   Para suporte técnico, `2919` ou `02919` é convertido para o código nacional
-   `010701` ao gerar a DPS, sem alterar o cadastro. Outros códigos municipais
-   exigem um mapeamento explícito no arquivo de configuração:
-
-   ```xml
-   <add key="NFSE_3550308_CTRIBNAC_02919" value="010701" />
-   ```
-
-   A chave usa o código municipal com cinco dígitos; o valor é o nacional com
-   seis dígitos. O mapeamento acima já está incluído como padrão e pode ser
-   configurado explicitamente. Códigos nacionais de seis dígitos também são
-   aceitos. Códigos municipais sem mapeamento interrompem a emissão.
-3. O percentual aproximado dos tributos do Simples (`pTotTribSN`) é enviado
-   como **5%**, igual ao Rio, sem configuração por filial.
-4. O campo `cTribMun` é omitido por padrão para São Paulo (opcional no XSD).
-   Se a parametrização municipal exigir desdobramento, configure
-   `NFSE_3550308_CTRIBMUN_<codigo nacional>` com os três dígitos oficiais.
-   Não use os códigos do Rio nem presuma `001`.
-5. Use `RPSAmbiente = 2` para produção restrita e `1` para produção. A chave
-   antiga `NFSE_NACIONAL_URL` não controla o destino: ele vem de `RPSAmbiente`.
-
-Para suporte em TI de São Paulo (`2919`/`02919` ou nacional `010701`), a DPS
-envia o NBS **1.1501.30.00** como `cNBS=115013000`, sem pontos. Outros serviços
-podem usar a configuração `NFSE_3550308_CNBS_<codigo nacional>` com o NBS
-correspondente. Esse padrão de suporte não é aplicado aos demais serviços nem
-ao Rio. O código municipal antigo `02919` não é o desdobramento `cTribMun`
-de três dígitos: esse desdobramento precisa vir da parametrização oficial de SP.
-Alterar a DPS afeta as próximas emissões, sem modificar notas já autorizadas.
-
+2. Aplique NFSeProdutoServico.sql do Contab e atualize o cadastro de cada serviço antes da emissão.
+   Preencha cTribNac (6 dígitos) em ProdutoCNAE e o NBS em Produtos, fora da grade.
+   Na linha da cidade da filial, preencha cTribMun (3 dígitos) quando aplicável.
+   Em branco, a tag municipal é omitida. O código de serviço anterior continua independente.
+   A emissão lê o cadastro atual, inclusive ao gerar novamente uma DPS. Não há conversão
+   automática pelo código antigo ou app.config. Serviços com classificações diferentes
+   devem ser separados em notas distintas.
+3. O percentual aproximado dos tributos do Simples permanece em 5%.
+4. Use RPSAmbiente = 2 para produção restrita e 1 para produção.
 O DDD do prestador paulista vem do cadastro, sem assumir o DDD 21. As respostas
 simuladas do Rio foram removidas: compilações Debug também usam o retorno real.
 O formulário Debug ainda possui empresa/filial/lote fixos; revise-os antes de
@@ -57,8 +36,7 @@ Compile com MSBuild do Visual Studio e execute em Windows PowerShell 5.1:
 powershell.exe -NoProfile -File tests\SaoPaulo.Tests.ps1 -AssemblyPath bin\Release\nfseabrasf.exe
 ```
 
-Os testes verificam a serialização dos códigos de serviço de São Paulo, os
-mapeamentos existentes do Rio e a rejeição de códigos inválidos. A autorização
+Os testes verificam a serialização e a validação dos códigos do cadastro. A autorização
 efetiva depende de homologação com o cadastro, certificado e dados fiscais reais;
 não foi feita emissão em produção.
 
